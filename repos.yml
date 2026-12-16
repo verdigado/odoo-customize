@@ -23,8 +23,9 @@ hr-holidays:
         oca: https://github.com/OCA/hr-holidays.git
     merges:
         - oca 15.0
-        # https://github.com/OCA/hr-holidays/pull/99
-        - oca refs/pull/99/head
+        # PR 99 used to be merged here for hr_holidays_overlap. This repository
+        # carries its own copy of that module now, and the aggregated repos come
+        # first in addons_path, so the pull request shadowed it.
 l10n-germany:
     defaults:
         depth: 1
