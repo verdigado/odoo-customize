@@ -139,6 +139,51 @@
             </span>
         </xpath>
         <!--
+            entitlement of a year that has not started yet, once per branch of
+            the conditional above. The balance only counts allocations that are
+            valid today, so without this line the new year's days are invisible
+            until January and people ask where they went.
+        /-->
+        <xpath expr="(//div[hasclass('mt-1')]/t)[1]" position="inside">
+            <span
+                t-if="timeoff[1]['upcoming'] &amp;&amp; timeoff[1]['upcoming']['year']"
+            >
+                <br />
+                entitlement
+                <t t-out="timeoff[1]['upcoming']['year']" />
+                :
+                <t t-out="timeoff[1]['upcoming']['days']" />
+                as of
+                <t t-out="timeoff[1]['upcoming']['date_from']" />
+            </span>
+        </xpath>
+        <xpath expr="(//div[hasclass('mt-1')]/t)[2]" position="inside">
+            <span
+                t-if="timeoff[1]['upcoming'] &amp;&amp; timeoff[1]['upcoming']['year']"
+            >
+                <br />
+                entitlement
+                <t t-out="timeoff[1]['upcoming']['year']" />
+                :
+                <t t-out="timeoff[1]['upcoming']['days']" />
+                as of
+                <t t-out="timeoff[1]['upcoming']['date_from']" />
+            </span>
+        </xpath>
+        <xpath expr="(//div[hasclass('mt-1')]/t)[3]" position="inside">
+            <span
+                t-if="timeoff[1]['upcoming'] &amp;&amp; timeoff[1]['upcoming']['year']"
+            >
+                <br />
+                entitlement
+                <t t-out="timeoff[1]['upcoming']['year']" />
+                :
+                <t t-out="timeoff[1]['upcoming']['days']" />
+                as of
+                <t t-out="timeoff[1]['upcoming']['date_from']" />
+            </span>
+        </xpath>
+        <!--
             breakdown per allocation year, again once per branch of the
             conditional above. Allocations stay valid until March 31st of the
             following year, so between January and March the number above is

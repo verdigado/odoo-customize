@@ -424,6 +424,13 @@ msgstr "Jahr"
 #. openerp-web
 #: code:addons/verdigado_attendance/static/src/xml/hr_holidays.xml:0
 #, python-format
+msgid "as of"
+msgstr "ab"
+
+#. module: verdigado_attendance
+#. openerp-web
+#: code:addons/verdigado_attendance/static/src/xml/hr_holidays.xml:0
+#, python-format
 msgid "entitlement"
 msgstr "Anspruch"
 

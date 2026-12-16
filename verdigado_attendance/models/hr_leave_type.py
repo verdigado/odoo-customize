@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import _, api, fields, models
+from odoo.tools.misc import format_date
 
 
 class HrLeaveType(models.Model):
@@ -48,6 +49,7 @@ class HrLeaveType(models.Model):
             "ids": overlap_ids,
         }
         result[1]["per_year"] = self._get_days_per_year()
+        result[1]["upcoming"] = self._get_upcoming_entitlement()
 
         return result
 
@@ -155,6 +157,52 @@ class HrLeaveType(models.Model):
         # confused more than it explained. It is still in the False bucket of
         # _get_employees_days_per_allocation if it is ever needed again.
         return result
+
+    def _get_upcoming_entitlement(self):
+        """Entitlement of an allocation that has not started yet
+
+        The balance on the card counts what is valid today, so next year's
+        days stay invisible until January and people conclude they are
+        missing. Moving the start date forward makes them show up, but it
+        also files them under the wrong year in the breakdown above and
+        lets them be spent months early.
+
+        The figures are read off the allocations rather than taken from
+        _get_days_per_year: hr_holidays reports an allocation there only
+        once it is valid or has a leave charged to it, so an untouched
+        future allocation does not appear in it at all.
+        """
+        self.ensure_one()
+        employee_id = self._get_contextual_employee_id()
+        if isinstance(employee_id, (list, tuple)):
+            employee_id = employee_id[0] if employee_id else False
+        if not employee_id:
+            return {}
+        allocations = self.env["hr.leave.allocation"].search(
+            [
+                ("employee_id", "=", employee_id),
+                ("holiday_status_id", "=", self.id),
+                ("state", "=", "validate"),
+                ("date_from", ">", fields.Date.context_today(self)),
+            ]
+        )
+        if not allocations:
+            return {}
+        # only the nearest year. A second one further out answers a question
+        # nobody is asking in December and makes the card harder to read.
+        starts = min(allocations.mapped("date_from"))
+        allocations = allocations.filtered(lambda x: x.date_from.year == starts.year)
+        days = sum(
+            allocation.number_of_days
+            if allocation.type_request_unit in ("day", "half_day")
+            else allocation.number_of_hours_display
+            for allocation in allocations
+        )
+        return {
+            "year": starts.year,
+            "days": round(days, 2),
+            "date_from": format_date(self.env, starts),
+        }
 
     @api.model
     def get_systray_data(self):

@@ -3,6 +3,7 @@
 
 from . import hr_case
 from . import test_days_per_year
+from . import test_upcoming_entitlement
 from . import test_holidays
 from . import test_leave_dates
 from . import test_holiday_wizard
