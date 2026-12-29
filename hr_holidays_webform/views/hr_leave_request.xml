@@ -74,6 +74,6 @@
         name="Leave Requests"
         action="action_hr_leave_request"
         parent="hr_holidays.menu_hr_holidays_root"
-        groups="base.group_user"
+        groups="hr_holidays.group_hr_holidays_user"
     />
 </odoo>
