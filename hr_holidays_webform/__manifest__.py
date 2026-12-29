@@ -3,7 +3,7 @@
 {
     "name": "HR Holidays Webform",
     "summary": "Web form for employees to submit leaves without log-in",
-    "version": "15.0.1.0.0",
+    "version": "15.0.1.0.1",
     "category": "HR",
     "author": "verdigado eG",
     "maintainers": [],

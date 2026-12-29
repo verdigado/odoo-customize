@@ -1,4 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_hr_leave_request_verdigado,hr.leave.request,hr_holidays_webform.model_hr_leave_request,base.group_user,1,1,1,1
-access_hr_leave_request_verdigado_pub,hr.leave.request.public,hr_holidays_webform.model_hr_leave_request,base.group_public,1,1,1,1
-access_hr_leave_request_wizard,access_hr_leave_request_wizard,model_hr_leave_request_wizard,base.group_user,1,1,1,1
+access_hr_leave_request_verdigado,hr.leave.request,hr_holidays_webform.model_hr_leave_request,hr_holidays.group_hr_holidays_user,1,1,1,1
+access_hr_leave_request_verdigado_user,hr.leave.request.user,hr_holidays_webform.model_hr_leave_request,base.group_user,0,0,1,0
+access_hr_leave_request_verdigado_pub,hr.leave.request.public,hr_holidays_webform.model_hr_leave_request,base.group_public,0,0,1,0
+access_hr_leave_request_wizard,access_hr_leave_request_wizard,model_hr_leave_request_wizard,hr_holidays.group_hr_holidays_user,1,1,1,1

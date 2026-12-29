@@ -128,6 +128,8 @@ class HrLeaveRequest(models.Model):
     @api.model
     def create(self, vals):
         record = super().create(vals)
+        # the submitting user may only create requests, not read them
+        record = record.sudo()
         template = self.env.ref("hr_holidays_webform.mail_template_hr_leave_request")
         if template:
             template.sudo().send_mail(record.id, force_send=True, raise_exception=False)
@@ -146,9 +148,9 @@ class HrLeaveRequest(models.Model):
                 f"Cannot create leave from leave request {record.id}: "
                 f"Could not find employee {record.employee_name}"
             )
-            return record
-        record.sudo().create_leave_from_leave_request(employee_id=employee.id)
-        return record
+            return record.with_env(self.env)
+        record.create_leave_from_leave_request(employee_id=employee.id)
+        return record.with_env(self.env)
 
     def cron_generate_monthly_report(self):
         today = fields.Date.today()

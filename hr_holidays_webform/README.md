@@ -38,3 +38,13 @@ the 'Leave Request Monthly Report' email template.
 -   The dates and frequency for the monthly report can be modified by editing the 'Leave
     Request Monthly Report' ir.cron record (scheduled action). However, the report will
     always contain all hr.leave.request records from the previous month.
+
+## Access rights
+
+-   Visitors who are not signed in and internal users may only create leave requests.
+    They cannot read, change or delete them, which also keeps uploaded certificates from
+    being downloaded through `/web/content`.
+-   Only time off officers (`hr_holidays.group_hr_holidays_user`) can see the Leave
+    Requests menu, open requests and their certificates, and use the wizard.
+-   Only `/cms/create/hr.leave.request` is served; the edit route of cms_form is not
+    available.

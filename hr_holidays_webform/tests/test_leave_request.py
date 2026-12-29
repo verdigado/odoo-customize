@@ -1,10 +1,12 @@
+import base64
 import datetime
 import logging
 import re
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.tests.common import HttpCase, TransactionCase, tagged
+from odoo.exceptions import AccessError
+from odoo.tests.common import HttpCase, TransactionCase, new_test_user, tagged
 
 _logger = logging.getLogger(__name__)
 
@@ -161,6 +163,59 @@ class TestLeaveRequest(TransactionCase):
 
             self.assertTrue(mock_create.called, "Mail was not triggered")
 
+    def test_access_rights(self):
+        """Only time off officers may read, change or delete leave requests"""
+        request = self.env["hr.leave.request"].create(
+            {
+                "employee_name": "John Doe",
+                "start_date": "2023-01-02",
+                "end_date": "2023-01-04",
+                "certificate_file": base64.b64encode(b"%PDF-1.4 secret"),
+            }
+        )
+        public_user = self.env.ref("base.public_user")
+        employee_user = new_test_user(
+            self.env, login="webform_employee", groups="base.group_user"
+        )
+        officer = new_test_user(
+            self.env,
+            login="webform_officer",
+            groups="base.group_user,hr_holidays.group_hr_holidays_user",
+        )
+        for user in (public_user, employee_user):
+            Request = self.env["hr.leave.request"].with_user(user)
+            self.assertTrue(Request.check_access_rights("create", False))
+            for operation in ("read", "write", "unlink"):
+                self.assertFalse(
+                    Request.check_access_rights(operation, False),
+                    f"{user.login} must not be allowed to {operation}",
+                )
+            with self.assertRaises(AccessError):
+                request.with_user(user).read(["certificate_file"])
+            with self.assertRaises(AccessError):
+                Request.search([])
+            with self.assertRaises(AccessError):
+                request.with_user(user).write({"certificate_type": "none"})
+            # creating must still work, including the automatic leave
+            created = Request.create(
+                {
+                    "employee_name": "John Doe",
+                    "start_date": "2023-02-06",
+                    "end_date": "2023-02-07",
+                    "leave_type_id": self.leave_type.id,
+                }
+            )
+            self.assertEqual(created.env.uid, user.id)
+            self.assertTrue(created.sudo().leave_id)
+            self.env["hr.leave"].search(
+                [("leave_request_id", "=", created.id)]
+            ).sudo().unlink()
+        self.assertEqual(
+            request.with_user(officer).read(["employee_name"])[0]["employee_name"],
+            "John Doe",
+        )
+        request.with_user(officer).write({"certificate_type": "none"})
+
 
 @tagged("post_install", "-at_install")  # run after modules are installed
 class TestPublicLeaveRequestForm(HttpCase):
@@ -202,3 +257,55 @@ class TestPublicLeaveRequestForm(HttpCase):
         )
         self.assertTrue(leave, "Public user submission did not create a record")
         self.assertEqual(leave.leave_type_id, self.leave_type)
+
+    def _create_request_with_certificate(self):
+        return self.env["hr.leave.request"].create(
+            {
+                "employee_name": "Anna Alpha",
+                "start_date": "2026-12-21",
+                "end_date": "2026-12-23",
+                "certificate_type": "child",
+                "certificate_file": base64.b64encode(b"%PDF-1.4 secret"),
+            }
+        )
+
+    def test_public_user_cannot_download_certificate(self):
+        request = self._create_request_with_certificate()
+        for filename_field in ("name", "certificate_type"):
+            response = self.url_open(
+                "/web/content?model=hr.leave.request&id=%d&field=certificate_file"
+                "&filename_field=%s&download=true" % (request.id, filename_field)
+            )
+            self.assertEqual(response.status_code, 404)
+            self.assertNotIn(b"secret", response.content)
+            self.assertNotIn("Anna", response.headers.get("Content-Disposition", ""))
+
+    def test_public_user_cannot_edit_request(self):
+        request = self._create_request_with_certificate()
+        form_html = self.url_open("/cms/create/hr.leave.request")
+        csrf_token = re.search(
+            r'name="csrf_token" value="(.+?)"', form_html.content.decode()
+        ).group(1)
+        data = {
+            "csrf_token": csrf_token,
+            "certificate_type": "none",
+            "employee_name": "Anna Alpha",
+            "start_date": "2026-12-01",
+            "end_date": "2026-12-02",
+        }
+        urls = (
+            "/cms/edit/hr.leave.request/%d" % request.id,
+            '/cms/edit/hr.leave.request/%d?form_data={"a":"1"}' % request.id,
+            # the edit route is gone, the create route must not edit either
+            '/cms/create/hr.leave.request?model_id=%d&form_data={"a":"1"}' % request.id,
+        )
+        for url in urls:
+            self.url_open(url)
+            self.url_open(url, data=data, timeout=30)
+        for url in urls[:2]:
+            self.assertEqual(self.url_open(url).status_code, 404)
+        request.invalidate_cache()
+        self.assertEqual(request.start_date, datetime.date(2026, 12, 21))
+        self.assertEqual(request.end_date, datetime.date(2026, 12, 23))
+        self.assertEqual(request.certificate_type, "child")
+        self.assertTrue(request.certificate_file)
